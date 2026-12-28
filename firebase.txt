@@ -1,0 +1,8 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyCDigVARE4Opc8zM0OMsgbN60jwcOo9DWI",
+  authDomain: "testers-7d891.firebaseapp.com",
+  projectId: "testers-7d891",
+  storageBucket: "testers-7d891.firebasestorage.app",
+  messagingSenderId: "563585215690",
+  appId: "1:563585215690:web:1b1374d5718d44c0b51833"
+};
