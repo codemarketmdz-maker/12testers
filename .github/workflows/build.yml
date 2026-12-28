@@ -1,0 +1,45 @@
+name: Compilar Testers
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir
+        run: unzip -o testers.zip -d src
+      - name: Cargar datos de Firebase
+        run: |
+          if [ ! -f firebase.txt ]; then echo "::warning::Falta firebase.txt: la app va a pedir configuración"; exit 0; fi
+          valor() { grep -oE "[\"']?$1[\"']?[[:space:]]*:[[:space:]]*[\"'][^\"']+[\"']" firebase.txt | head -1 | sed -E "s/.*:[[:space:]]*[\"']([^\"']+)[\"']/\1/"; }
+          for k in apiKey authDomain projectId appId; do
+            v=$(valor $k)
+            if [ -z "$v" ]; then echo "::error::No encuentro $k en firebase.txt"; exit 1; fi
+            sed -i "s|$k:\"\"|$k:\"$v\"|" src/app/src/main/assets/config.js
+          done
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - name: Compilar
+        env:
+          KS64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS64" ]; then
+            printf '%s' "$KS64" | tr -d ' \r\n' | base64 -d > ks.jks
+            export KS_FILE="$PWD/ks.jks"
+          else
+            echo "::warning::Sin secrets: APK firmado con clave de prueba"
+          fi
+          cd src && gradle assembleRelease bundleRelease
+          mkdir ../salida
+          cp app/build/outputs/apk/release/*.apk ../salida/Testers.apk
+          cp app/build/outputs/bundle/release/*.aab ../salida/Testers.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Testers
+          path: salida/
