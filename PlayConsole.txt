@@ -1,0 +1,36 @@
+DATOS PARA CARGAR EN PLAY CONSOLE - CodeMarket 12Testers
+
+FICHA DE LA TIENDA
+Nombre: CodeMarket 12Testers
+Descripción corta:
+Probá apps de otros desarrolladores y encontrá testers para la tuya.
+Descripción completa:
+CodeMarket 12Testers reúne a desarrolladores que necesitan probar sus apps en la prueba cerrada de Google Play.
+• Publicá tu app: contá para qué sirve y qué querés que prueben.
+• Anotate para probar apps de otros y sumá créditos por cada día.
+• Seguí cuántos testers tenés y quién la usó.
+• Recibí comentarios para mejorar.
+• Denunciá contenido y bloqueá usuarios.
+La app no garantiza la aprobación de Google ni una cantidad de testers.
+No uses en la ficha "seguros", "garantizado" ni ofrezcas dinero por reseñas.
+
+CONTENIDO DE LA APP
+Política de privacidad: (dirección de privacidad.html en tu página)
+Borrado de cuenta: (dirección de borrar-cuenta.html en tu página)
+Anuncios: No
+Público objetivo: 18 años o más
+Clasificación de contenido: indicar que los usuarios pueden publicar contenido y que hay denuncia y bloqueo.
+Acceso a la app: "Se requiere acceso". Creá una cuenta de prueba nueva en la app y cargá ahí su correo y contraseña
+(no uses la tuya de codemarketmdz).
+
+SEGURIDAD DE LOS DATOS
+Recopila datos: Sí. Cifrados en tránsito: Sí. Se puede pedir el borrado: Sí.
+- Nombre, correo e ID de usuario: funciones de la app y gestión de la cuenta.
+- Fotos (la imagen del ícono que sube el desarrollador): funciones de la app, opcional.
+- Interacciones con la app (días de prueba): funciones de la app.
+- Otro contenido generado por usuarios (descripciones, comentarios, denuncias): funciones de la app.
+Vende datos o publicidad: No.
+
+QUÉ ARCHIVO SUBIR
+El .aab (12Testers-play.aab), no el APK.
+Cuenta personal nueva: antes de producción necesita prueba cerrada con 12 testers durante 14 días seguidos.
