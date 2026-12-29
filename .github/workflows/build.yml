@@ -3,7 +3,10 @@ on:
   push: {branches: [main]}
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+# Repositorio público donde solo se publica el APK
+env:
+  DESCARGAS: codemarketmdz-maker/12testers-app
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -23,7 +26,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.7'}
+        with: {gradle-version: '8.11.1'}
       - name: Compilar
         env:
           KS64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -43,11 +46,12 @@ jobs:
           cp app/build/outputs/bundle/playRelease/*.aab ../salida/12Testers-play.aab
       - name: Publicar la versión (la app avisa a los usuarios)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.DESCARGAS_TOKEN }}
           FIRMADA: ${{ secrets.KEYSTORE_BASE64 != '' }}
         run: |
           if [ "$FIRMADA" != "true" ]; then echo "::warning::Sin secrets no se publica: la app no se podría actualizar encima"; exit 0; fi
-          gh release create "v$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" salida/12Testers.apk --title "12Testers $GITHUB_RUN_NUMBER" --notes "Versión $GITHUB_RUN_NUMBER" --latest
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::Sin DESCARGAS_TOKEN: se compila pero no se publica la descarga"; exit 0; fi
+          gh release create "v$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" salida/12Testers.apk --repo "$DESCARGAS" --title "12Testers $GITHUB_RUN_NUMBER" --notes "Versión $GITHUB_RUN_NUMBER" --latest
       - uses: actions/upload-artifact@v4
         with:
           name: Testers
