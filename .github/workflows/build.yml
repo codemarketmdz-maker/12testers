@@ -2,6 +2,8 @@ name: Compilar Testers
 on:
   push: {branches: [main]}
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -35,10 +37,17 @@ jobs:
           else
             echo "::warning::Sin secrets: APK firmado con clave de prueba"
           fi
-          cd src && gradle assembleRelease bundleRelease
+          cd src && gradle assembleDirectoRelease bundlePlayRelease
           mkdir ../salida
-          cp app/build/outputs/apk/release/*.apk ../salida/Testers.apk
-          cp app/build/outputs/bundle/release/*.aab ../salida/Testers.aab
+          cp app/build/outputs/apk/directo/release/*.apk ../salida/12Testers.apk
+          cp app/build/outputs/bundle/playRelease/*.aab ../salida/12Testers-play.aab
+      - name: Publicar la versión (la app avisa a los usuarios)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIRMADA: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: |
+          if [ "$FIRMADA" != "true" ]; then echo "::warning::Sin secrets no se publica: la app no se podría actualizar encima"; exit 0; fi
+          gh release create "v$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" salida/12Testers.apk --title "12Testers $GITHUB_RUN_NUMBER" --notes "Versión $GITHUB_RUN_NUMBER" --latest
       - uses: actions/upload-artifact@v4
         with:
           name: Testers
