@@ -152,11 +152,12 @@ async function misDeHoy(vale){
    if(nativo?.instalada)d.insertAdjacentHTML('beforeend',i.instalada?`<p class="ok">✔ Instalada${auto&&!i.hoy?` · hoy usaste ${i.segundos} de 60 segundos`:''}</p>`:'<p class="al">Todavía no está instalada</p>');
    d.append(boton('1. Aceptar invitación',()=>enlace(a.link),'s'),
     boton('2. Instalar',()=>enlace('market://details?id='+a.paquete),'s'),
-    boton('3. Abrir la app',async()=>{
-     if(!nativo)enlace('market://details?id='+a.paquete);else if(!nativo.abrirApp?.(a.paquete))return alert('Primero instalala (paso 2).');
+    boton(nativo?'3. Abrir la app':'3. Probar: abrir desde Play Store',async()=>{
+     if(!nativo){enlace('market://details?id='+a.paquete);return}if(!nativo.abrirApp?.(a.paquete))return alert('Primero instalala (paso 2).');
      if(!auto&&!i.hoy&&confirm('¿La usaste 1 minuto hoy? (Activá la verificación automática para no tener que confirmarlo.)')){await db.doc(`inscripciones/${i.id}/dias/${hoy()}`).set({v:'declarado'});pintar()}
     }));
   }
+  if(a.estado==='abierta'&&!nativo&&!i.hoy)d.append(boton('✔ Ya la usé 1 minuto hoy',async()=>{await db.doc(`inscripciones/${i.id}/dias/${hoy()}`).set({v:'declarado'});cache={};pintar()}));
   d.append(boton('💬 Chatear con el desarrollador',()=>abrirChat(i.id,a.nombre,a.dueno,i.appId,a.nombre,false),'s'),
    boton('Dejar de probar',async()=>{if(!confirm('Vas a perder los días de esta app. '+ADVERTENCIA+' ¿Seguro?'))return;
     try{await avisar(i.id,i.dueno,a.nombre,'Dejé de probar tu app.');await avisar(i.id,yo.uid,a.nombre,'⚠ Dejaste de probar. '+ADVERTENCIA)}catch(e){}
