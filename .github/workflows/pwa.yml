@@ -1,0 +1,38 @@
+name: PWA
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pwa, cancel-in-progress: true}
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.p.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp -r app/src/main/assets web
+          sed -i "s/__VERSION__/${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}/" web/sw.js
+          python3 - <<'PY'
+          import json,re
+          t=open('firebase.txt').read(); c={}
+          try:
+              j=json.loads(t)
+              if 'client' in j:
+                  p=j['project_info']['project_id']; k=j['client'][0]
+                  c={'apiKey':k['api_key'][0]['current_key'],'projectId':p,'appId':k['client_info']['mobilesdk_app_id'],'authDomain':p+'.firebaseapp.com'}
+              else: c=j
+          except ValueError:
+              for n in ('apiKey','authDomain','projectId','appId'):
+                  m=re.search(n+r'''["']?\s*[:=]\s*["']?([^"',\s}]+)''',t)
+                  if m: c[n]=m.group(1)
+          assert c.get('apiKey') and c.get('projectId'), 'firebase.txt sin apiKey o projectId'
+          c.setdefault('authDomain',c['projectId']+'.firebaseapp.com')
+          s=open('web/config.js').read()
+          s=re.sub(r'window\.CONFIG=\{[^}]*\};',lambda m:'window.CONFIG='+json.dumps(c)+';',s)
+          open('web/config.js','w').write(s)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: web}
+      - id: p
+        uses: actions/deploy-pages@v4
