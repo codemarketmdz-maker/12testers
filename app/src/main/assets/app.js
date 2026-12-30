@@ -90,6 +90,10 @@ async function misPruebas(){
  nativo?.pruebas?.(JSON.stringify(vivas.filter(i=>i.app.estado==='abierta'&&i.dias<DIAS).map(i=>({id:i.id,paquete:i.app.paquete}))));
  return ins;
 }
+async function borrarApp(a){
+ if(!confirm('¿Quitar "'+a.nombre+'" de 12Testers? No se puede deshacer. Play Store no cambia.'))return;
+ for(const x of (await db.collection(`apps/${a.id}/cupos`).get()).docs)await x.ref.delete();
+ await db.doc('apps/'+a.id).delete();cache={};pintar()}
 const creditos=ins=>ins.reduce((s,i)=>s+Math.min(i.dias,DIAS),0);
 
 async function explorar(vale){
@@ -123,7 +127,7 @@ async function explorar(vale){
   const d=tarjeta(`${cabeza(a,`<span class="ok">${a.dueno===yo.uid?'Tu app · ':''}Publicada</span>`)}${detalle(a)}`);
   tarjetas.push([d,plano(a.nombre+' '+a.descripcion)]);
   d.append(boton('Ver en Play Store',()=>enlace('market://details?id='+a.paquete),'s'));
-  if(a.dueno!==yo.uid)moderar(d,a);
+  if(a.dueno!==yo.uid)moderar(d,a);else d.append(boton('🗑 Quitar de la lista',()=>borrarApp(a),'r'));
  }
 }
 
@@ -179,6 +183,7 @@ async function mias(vale){
   d.append(document.createElement('br'));
   if(a.estado==='abierta'||a.estado==='revision')d.append(boton('🚀 Ya está en producción: avisar',async()=>{if(!confirm('¿Ya está publicada en Play Store? Se avisa a tus testers y deja de buscar más.'))return;await db.doc('apps/'+a.id).update({estado:'produccion'});await aTodos(a,textoProduccion(a));pintar()}));
   if(a.estado==='produccion')d.append(boton('📣 Avisar a los testers que está en producción',async()=>{const n=await aTodos(a,textoProduccion(a));alert(n?`Aviso enviado a ${n} tester(s).`:'No tenés testers en esta app.')}));
+  if(a.estado==='produccion'||a.estado==='cerrada')d.append(boton('🗑 Quitar de la lista',()=>borrarApp(a),'r'));
   const ed=document.createElement('div');ed.hidden=!(a.estado!=='produccion'&&a.estado!=='cerrada'&&!a.link);
   const ver=boton('✏️ Editar datos',()=>{ed.hidden=!ed.hidden},'s');d.append(ver,ed);
   ed.append(selectorIcono(async v=>{await db.doc('apps/'+a.id).update({icono:v});pintar()}));
@@ -291,8 +296,8 @@ async function chat(vale){
  const [ins,mios]=await Promise.all([misPruebas(),db.collection('inscripciones').where('dueno','==',yo.uid).get()]);
  const charlas=[
   ...ins.filter(i=>i.app).map(i=>({id:i.id,titulo:i.app.nombre,app:i.app.nombre,mio:false,rol:'La estás probando',otro:i.dueno,appId:i.appId})),
-  ...await Promise.all(lista(mios).map(async t=>{const a=await db.doc('apps/'+t.appId).get();return{id:t.id,titulo:t.nombre,app:a.exists?a.data().nombre:'',mio:true,rol:'Prueba tu app '+(a.exists?a.data().nombre:''),otro:t.uid,appId:t.appId}}))
- ].filter(c=>!bloqueados().includes(c.otro));
+  ...await Promise.all(lista(mios).map(async t=>{const a=await db.doc('apps/'+t.appId).get();return{borrada:!a.exists,id:t.id,titulo:t.nombre,app:a.exists?a.data().nombre:'',mio:true,rol:'Prueba tu app '+(a.exists?a.data().nombre:''),otro:t.uid,appId:t.appId}}))
+ ].filter(c=>!c.borrada&&!bloqueados().includes(c.otro));
  await Promise.all(charlas.map(async c=>{c.ultimo=lista(await mensajes(c.id).orderBy('creado','desc').limit(1).get())[0]}));
  const propias=lista(await db.collection('apps').where('dueno','==',yo.uid).get()).filter(a=>a.estado==='abierta');
  if(!vale())return;M.innerHTML='<h2>Chat</h2>';
