@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function yo() { return request.auth != null; }
+    function mio(uid) { return yo() && request.auth.uid == uid; }
+    function hoy() { return string((request.time.toMillis() - 10800000) / 86400000); }
+
+    match /users/{uid} { allow read, write: if mio(uid); }
+
+    function admin() { return yo() && request.auth.token.email == 'codemarketmdz@gmail.com'; }
+
+    // Denuncias: cualquiera con sesión las envía; solo CodeMarket las lee.
+    match /reportes/{r} {
+      allow create: if mio(request.resource.data.de) && request.resource.data.motivo is string && request.resource.data.motivo.size() <= 500;
+      allow read, delete: if admin();
+    }
+
+    function suspendido() {
+      return exists(/databases/$(database)/documents/suspensiones/$(request.auth.uid))
+        && get(/databases/$(database)/documents/suspensiones/$(request.auth.uid)).data.hasta > request.time;
+    }
+    match /suspensiones/{uid} {
+      allow read: if mio(uid) || admin();
+      allow write: if admin();
+    }
+
+    // Avisos para las notificaciones: los escribe quien manda y solo los lee quien los recibe.
+    match /avisos/{a} {
+      allow read, delete: if yo() && resource.data.para == request.auth.uid;
+      allow create: if mio(request.resource.data.de)
+        && request.resource.data.keys().hasOnly(['para','de','ins','quien','app','texto','creado'])
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 1000
+        && request.resource.data.app.size() <= 50
+        && request.resource.data.quien == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.nombre
+        && (request.resource.data.para == request.auth.uid || puede());
+      function puede() {
+        let i = get(/databases/$(database)/documents/inscripciones/$(request.resource.data.ins)).data;
+        let para = request.resource.data.para;
+        return ((i.uid == request.auth.uid && i.dueno == para) || (i.dueno == request.auth.uid && i.uid == para))
+          && !(exists(/databases/$(database)/documents/users/$(para))
+               && request.auth.uid in get(/databases/$(database)/documents/users/$(para)).data.get('bloqueados', []));
+      }
+    }
+
+    match /apps/{app} {
+      // Lectura de una app suelta sin sesión: la usa el aviso "ya salió de revisión".
+      allow get: if true;
+      allow list: if yo();
+      allow create: if mio(request.resource.data.dueno) && !suspendido() && valida();
+      allow update: if mio(resource.data.dueno) && request.resource.data.dueno == resource.data.dueno && valida();
+      allow delete: if mio(resource.data.dueno) || admin();
+      function valida() {
+        let d = request.resource.data;
+        return d.nombre is string && d.nombre.size() <= 50
+          && d.descripcion is string && d.descripcion.size() <= 600
+          && (!('probar' in d) || (d.probar is string && d.probar.size() <= 300))
+          && d.paquete.matches('[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+')
+          && d.cupo is int && d.cupo <= 30
+          && d.estado in ['revision', 'abierta', 'cerrada', 'produccion']
+          && (!('grupo' in d) || d.grupo == '' || d.grupo.matches('https://groups[.]google[.]com/.*'))
+          && (!('icono' in d) || d.icono == '' || (d.icono.size() <= 60000 && d.icono.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
+          && (d.link == '' || d.link.matches('https://play[.]google[.]com/.*'));
+      }
+      match /cupos/{uid} {
+        allow read: if yo();
+        allow create: if mio(uid);
+        allow delete: if mio(uid) || mio(get(/databases/$(database)/documents/apps/$(app)).data.dueno);
+      }
+    }
+
+    // El id de cada inscripción es el código secreto del tester: solo lo ven él y el dueño de la app.
+    match /inscripciones/{codigo} {
+      allow read: if yo() && (resource.data.uid == request.auth.uid || resource.data.dueno == request.auth.uid);
+      allow create: if mio(request.resource.data.uid) && !suspendido()
+        && request.resource.data.dueno == get(/databases/$(database)/documents/apps/$(request.resource.data.appId)).data.dueno
+        && request.resource.data.dueno != request.auth.uid
+        && !(exists(/databases/$(database)/documents/users/$(request.resource.data.dueno))
+             && request.auth.uid in get(/databases/$(database)/documents/users/$(request.resource.data.dueno)).data.get('bloqueados', []));
+      allow update: if mio(resource.data.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comentario', 'instalada'])
+        && request.resource.data.comentario.size() <= 1000;
+      allow delete: if mio(resource.data.uid) || mio(resource.data.dueno);
+
+      // Chat: solo el tester y el desarrollador de esa inscripción.
+      match /mensajes/{m} {
+        function par() { return get(/databases/$(database)/documents/inscripciones/$(codigo)).data; }
+        function participa() { return yo() && (par().uid == request.auth.uid || par().dueno == request.auth.uid); }
+        function otro() { return par().uid == request.auth.uid ? par().dueno : par().uid; }
+        allow read, delete: if participa();
+        allow create: if participa()
+          && request.resource.data.keys().hasOnly(['de', 'texto', 'creado'])
+          && request.resource.data.de == request.auth.uid
+          && request.resource.data.texto is string && request.resource.data.texto.size() <= 1000
+          && !(exists(/databases/$(database)/documents/users/$(otro()))
+               && request.auth.uid in get(/databases/$(database)/documents/users/$(otro())).data.get('bloqueados', []));
+      }
+
+      match /dias/{dia} {
+        function ins() { return get(/databases/$(database)/documents/inscripciones/$(codigo)).data; }
+        allow read: if yo() && (ins().uid == request.auth.uid || ins().dueno == request.auth.uid);
+        allow delete: if mio(ins().uid);
+        // Un registro por día, con la fecha del servidor, escrito por el propio tester.
+        allow create: if dia == hoy() && mio(ins().uid)
+          && request.resource.data.keys().hasOnly(['v'])
+          && request.resource.data.v in ['uso', 'declarado'];
+      }
+    }
+  }
+}
