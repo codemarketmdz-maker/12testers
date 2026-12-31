@@ -169,6 +169,9 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public int segundos(String paquete) { return Uso.segundos(MainActivity.this, paquete); }
     @JavascriptInterface public void pruebas(String lista) { getSharedPreferences("t", 0).edit().putString("pruebas", lista).apply(); }
+    @JavascriptInterface public void limpiarAvisos() {
+      ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancelAll();
+    }
     @JavascriptInterface public void notificar(String id, String titulo, String texto) { Avisos.mostrar(MainActivity.this, id, titulo, texto); }
     @JavascriptInterface public boolean notificacionesActivas() {
       return ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).areNotificationsEnabled();

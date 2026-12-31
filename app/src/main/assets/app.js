@@ -2,16 +2,16 @@
 const $=id=>document.getElementById(id), M=$('m'), N=$('n');
 const repo=()=>window.Android&&Android.repo?Android.repo():'';
 let nueva=null;
-async function buscarVersion(){
- if(!repo()||nueva)return;
- try{const r=await fetch(`https://api.github.com/repos/${repo()}/releases/latest`);if(!r.ok)return;
+async function buscarVersion(manual){
+ if(!repo()||nueva){if(manual===true)alert(nueva?'Hay una versión nueva: mirá el aviso de arriba.':'Esta versión se actualiza desde Play Store.');return}
+ try{const r=await fetch(`https://api.github.com/repos/${repo()}/releases/latest`);if(!r.ok)throw new Error('GitHub respondió '+r.status);
   const d=await r.json(),n=+(/^v(\d+)/.exec(d.tag_name)||[])[1],apk=(d.assets||[]).find(a=>a.name.endsWith('.apk'));
-  if(!apk||!(n>Android.version()))return;
+  if(!apk||!(n>Android.version())){if(manual===true)alert('Instalada: '+Android.version()+'. Última publicada: '+n+'. Estás al día.');return}
   nueva=document.createElement('div');nueva.className='c nueva';nueva.innerHTML='<b>🎉 ¡Hay una versión nueva!</b><br>Tocá el botón, descargala e instalala encima. No perdés tus datos.<br>';
   const b=document.createElement('button');b.textContent='⬇ Actualizar ahora';b.onclick=()=>Android.abrirEnlace(apk.browser_download_url);
   nueva.append(b);M.before(nueva);
   Android.notificar?.('version-'+n,'Hay una versión nueva de 12Testers','Abrí la app y tocá Actualizar ahora.');
- }catch(e){}
+ }catch(e){if(manual===true)alert('No pude buscar: '+e.message)}
 }
 buscarVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
@@ -104,7 +104,7 @@ async function explorar(vale){
  const [apps,ins]=await Promise.all([db.collection('apps').where('estado','in',['revision','abierta','produccion']).limit(100).get(),misPruebas()]);
  const filas=await Promise.all(lista(apps).map(async a=>({...a,anotados:(await db.collection('apps/'+a.id+'/cupos').get()).size})));
  if(!vale())return;M.innerHTML='<input id="bus" type="search" placeholder="🔍 Buscar una app"><h2>Apps que buscan testers</h2>';
- if(!ins.length){const g=document.createElement('div');g.className='c';g.innerHTML=GUIA;M.prepend(g)}
+ const g=document.createElement('div');g.className='c';g.innerHTML=ins.length?'<details><summary><b>¿Cómo funciona?</b></summary>'+GUIA+'</details>':GUIA;M.prepend(g);
  const plano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const tarjetas=[];
  const libres=filas.filter(a=>a.estado!=='produccion'&&a.dueno!==yo.uid&&!bloqueados().includes(a.dueno)&&!ins.some(i=>i.appId===a.id)&&a.anotados<a.cupo).sort((a,b)=>b.anotados/b.cupo-a.anotados/a.cupo);
@@ -143,7 +143,7 @@ async function misDeHoy(vale){
  const g=tarjeta(`<b>Paso 1 (una sola vez):</b> unite al <b>grupo CodeMarket</b> con tu Gmail y ya quedás habilitado para todas las apps que lo usan. Si una app usa su propio grupo, abajo te aparece su botón.<br>`);g.append(boton('Unirme al grupo',()=>enlace(GRUPO.enlace),'s'));
  if(!ins.length)tarjeta('Todavía no te anotaste en ninguna. Mirá en Explorar.');
  ins.sort((a,b)=>a.hoy-b.hoy);
- for(const i of ins){
+ for(const i of ins.filter(i=>!(perfil.ocultas||[]).includes(i.id))){
   const a=i.app;if(!a)continue;
   const estado=a.estado==='revision'?'<span class="al">Esperando que salga de revisión. Te avisamos.</span>':a.estado==='cerrada'?'Prueba terminada':a.estado==='produccion'?'<span class="ok">Ya está publicada en Play Store</span>':i.hoy?'<span class="ok">✔ Hoy ya cumpliste</span>':'<span class="al">Falta abrirla hoy</span>';
   const d=tarjeta(`${cabeza(a)}${detalle(a)}<div class="bar"><i style="width:${Math.min(100,i.dias/DIAS*100)}%"></i></div>Día ${i.dias} de ${DIAS} · ${estado}`);
@@ -167,6 +167,8 @@ async function misDeHoy(vale){
    boton(a.estado==='produccion'||a.estado==='cerrada'?'Quitar de mis pruebas':'Dejar de probar',async()=>{if(!confirm('Se borran tus días y el chat de esta app. ¿Quitarla?'))return;
     try{await avisar(i.id,i.dueno,a.nombre,'Dejé de probar tu app.')}catch(e){}
     await borrar(i.id,i.appId,yo.uid);cache={};pintar()},'s'));
+  if(i.dias>=DIAS)d.append(boton('Borrar de mi lista',async()=>{if(!confirm('Ya cumpliste los 14 días. ¿Sacarla de tu lista?'))return;
+   const o=[...(perfil.ocultas||[]),i.id];await db.doc('users/'+yo.uid).update({ocultas:o});perfil.ocultas=o;cache={};pintar()},'r'));
   moderar(d,{id:i.appId,dueno:i.dueno});
  }
 }
@@ -233,6 +235,7 @@ async function miPerfil(vale){
  [['mias',0],['hoy',1]].forEach(([k,n])=>dos.children[n].onclick=()=>{tab=k;pintar()});M.append(dos);
  const d=tarjeta(`<h3>${esc(perfil.nombre)}</h3><div class="g">${esc(yo.email)}</div><p>Pruebas completas: <b>${completas}</b> de ${ins.length}</p><p class="g">Los desarrolladores ven tu nombre, los días que usaste su app y lo que les escribas por chat.</p>`);
  tarjeta('<p class="g">Versión '+(nativo?.version?.()||'web')+'</p><h3>Desarrollador</h3><b>CodeMarket Sistemas</b><br>Instagram: @codemarket.mdz<br>WhatsApp: +54 9 261 511-7220');
+ if(nativo)d.append(boton('Buscar actualizaciones',()=>buscarVersion(true)));
  d.append(boton('Cambiar contraseña',()=>recuperar(yo.email),'s'));
  d.append(boton('Términos de uso',()=>{location.href='terminos.html'},'s'));
  if(bloqueados().length)d.append(boton(`Desbloquear (${bloqueados().length})`,async()=>{await db.doc('users/'+yo.uid).update({bloqueados:[]});perfil.bloqueados=[];pintar()},'s'));
@@ -265,6 +268,8 @@ async function enviar(ins,para,app,texto){await mensajes(ins).add({de:yo.uid,tex
 const textoProduccion=a=>`🚀 ${a.nombre} ya está en producción en Play Store. ¡Gracias por probarla!`;
 // Avisos pendientes: cuentan como "sin leer" hasta que se abre ese chat.
 let sinLeer={}, oir=null;
+const leido=id=>+localStorage.getItem('leido_'+id)||0;
+const marcarLeido=(id,t)=>localStorage.setItem('leido_'+id,Math.max(leido(id),t||0));
 function globos(){
  const total=Object.values(sinLeer).reduce((s,n)=>s+n,0);
  document.querySelectorAll('[data-globo]').forEach(e=>{const n=e.dataset.globo?sinLeer[e.dataset.globo]||0:total;e.textContent=n>99?'99+':n;e.hidden=!n})}
@@ -274,7 +279,7 @@ function escuchar(){
  oir=db.collection('avisos').where('para','==',yo.uid).onSnapshot(s=>{
   const n={};
   for(const x of s.docs){const m=x.data();
-   if(chatAbierto&&tab==='chat'&&m.ins===chatAbierto.id){x.ref.delete().catch(()=>{});continue}
+   if((chatAbierto&&tab==='chat'&&m.ins===chatAbierto.id)||m.creado<=leido(m.ins)){x.ref.delete().catch(()=>{});continue}
    nativo?.notificar?.(x.id,m.quien+' · '+m.app,m.texto);if(!nativo)window.avisoWeb?.(x.id,m.quien+' · '+m.app,m.texto);
    if(m.de===yo.uid)x.ref.delete().catch(()=>{});else n[m.ins]=(n[m.ins]||0)+1}
   sinLeer=n;globos();
@@ -327,11 +332,11 @@ function conversacion(vale){
   boton('Bloquear',async()=>{if(!confirm('No van a poder escribirse más. ¿Bloquear?'))return;await bloquear(c.otro);if(c.mio)await borrar(c.id,c.appId,c.otro);chatAbierto=null;pintar()},'s'));
  if(c.mio)M.append(document.createElement('br'),boton('📣 Recordar a todos que la abran',()=>recordar({id:c.appId,nombre:c.app}),'s'));
  // Lo que ya estoy leyendo deja de figurar como sin leer.
- delete sinLeer[c.id];globos();
+ delete sinLeer[c.id];globos();nativo?.limpiarAvisos?.();
  db.collection('avisos').where('para','==',yo.uid).get().then(s=>s.docs.forEach(x=>{if(x.data().ins===c.id)x.ref.delete()})).catch(()=>{});
  soltar=mensajes(c.id).orderBy('creado').onSnapshot(s=>{
   if(!vale())return;caja.innerHTML=s.docs.length?'':'<p class="g">Todavía no hay mensajes. Contá qué probaste o qué falló.</p>';
-  for(const x of s.docs){const m=x.data(),p=document.createElement('div');p.className='msg'+(m.de===yo.uid?' yo':'');p.textContent=m.texto;caja.append(p);if(m.de!==yo.uid)ultimoDelOtro=m.texto}
+  for(const x of s.docs){const m=x.data();marcarLeido(c.id,m.creado);const p=document.createElement('div');p.className='msg'+(m.de===yo.uid?' yo':'');p.textContent=m.texto;caja.append(p);if(m.de!==yo.uid)ultimoDelOtro=m.texto}
   window.scrollTo(0,document.body.scrollHeight);
  },e=>{caja.textContent='No se pudo cargar el chat.'});
 }
