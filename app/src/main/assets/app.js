@@ -316,12 +316,23 @@ async function chat(vale){
   const d=tarjeta(`${on?'':'<p class="al">Las notificaciones de 12Testers están apagadas.</p>'}<p class="g">Para que los avisos lleguen con la app cerrada, permití que funcione en segundo plano. En Huawei/Honor: Batería → Inicio de aplicaciones → 12Testers → Gestionar manualmente, con las 3 opciones activadas.</p>`);
   if(!on)d.append(boton('Activar notificaciones',()=>nativo.ajustesNotificaciones()));
   d.append(boton('Ajustes de batería',()=>nativo.ajustesBateria(),'s'),boton('Probar notificación',()=>nativo.notificar('prueba'+Date.now(),'12Testers','Las notificaciones funcionan en este teléfono.'),'s'))}
- for(const a of propias){const d=tarjeta(`<b>${esc(a.nombre)}</b>`);d.append(document.createElement('br'),boton('📣 Recordar a todos que la abran',()=>recordar(a)))}
- if(!charlas.length)tarjeta('Todavía no hay con quién chatear. Aparecen acá las apps que probás y las personas que prueban las tuyas.');
  charlas.sort((a,b)=>(b.ultimo?.creado||0)-(a.ultimo?.creado||0));
- for(const c of charlas){
-  const d=tarjeta(`<h3>${esc(c.titulo)} <i class="globo" data-globo="${esc(c.id)}" hidden></i></h3><div class="g">${esc(c.rol)}</div>${c.ultimo?`<div>${c.ultimo.de===yo.uid?'Vos: ':''}${esc(c.ultimo.texto.slice(0,60))}</div>`:''}`);
-  d.append(boton('Abrir chat',()=>abrirChat(c.id,c.titulo,c.otro,c.appId,c.app,c.mio),'s'));
+ // Un grupo por cada app propia y otro para las que estoy probando.
+ const grupos=new Map(propias.map(a=>[a.id,{titulo:a.nombre,app:a,charlas:[]}]));
+ for(const c of charlas){const k=c.mio?c.appId:'probando';
+  if(!grupos.has(k))grupos.set(k,{titulo:c.mio?c.app:'Apps que estoy probando',charlas:[]});
+  grupos.get(k).charlas.push(c)}
+ if(!grupos.size)tarjeta('Todavía no hay con quién chatear. Aparecen acá las apps que probás y las personas que prueban las tuyas.');
+ for(const g of grupos.values()){
+  const caja=document.createElement('details');caja.open=true;
+  const n=g.charlas.length;
+  caja.innerHTML=`<summary class="c"><b>${esc(g.titulo)}</b> <span class="g">${n} chat${n===1?'':'s'}</span></summary>`;
+  M.append(caja);
+  if(g.app){const d=tarjeta('');d.append(boton('📣 Recordar a todos que la abran',()=>recordar(g.app)));caja.append(d)}
+  for(const c of g.charlas){
+   const d=tarjeta(`<h3>${esc(c.titulo)} <i class="globo" data-globo="${esc(c.id)}" hidden></i></h3>${c.ultimo?`<div class="g">${c.ultimo.de===yo.uid?'Vos: ':''}${esc(c.ultimo.texto.slice(0,60))}</div>`:''}`);
+   d.append(boton('Abrir chat',()=>abrirChat(c.id,c.titulo,c.otro,c.appId,c.app,c.mio),'s'));caja.append(d);
+  }
  }
 }
 function conversacion(vale){
