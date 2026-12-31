@@ -198,7 +198,7 @@ async function mias(vale){
   ed.append(gp,boton('Guardar mi grupo',async()=>{const v=gp.value.trim();if(!esGrupo(v))return alert('Pegá el enlace de un grupo de Google, o dejalo vacío.');await db.doc('apps/'+a.id).update({grupo:v});pintar()},'s'));
   if(a.estado!=='produccion')ed.append(boton(a.estado==='abierta'?'Guardar enlace':'✔ Ya está aprobada: avisar',async()=>{
     const v=l.value.trim();if(!v.startsWith('https://play.google.com/'))return alert('Pegá el enlace de prueba de Play Console.');
-    await db.doc('apps/'+a.id).update({link:v,estado:'abierta'});pintar()}),
+    const era=a.estado;await db.doc('apps/'+a.id).update({link:v,estado:'abierta'});if(era==='revision')try{await aTodos(a,`✅ ${a.nombre} ya está lista para probar. Entrá en Mis pruebas.`)}catch(e){}cache={};pintar()}),
    boton(a.grupo?'Copiar correo de mi grupo':'Copiar correo del grupo CodeMarket',()=>copiarCorreo(a.grupo),'s'));
   if(a.estado!=='cerrada'&&a.estado!=='produccion')ed.append(boton('Cerrar prueba',async()=>{if(confirm('¿Cerrar la prueba?')){await db.doc('apps/'+a.id).update({estado:'cerrada'});pintar()}},'r'));
  }
