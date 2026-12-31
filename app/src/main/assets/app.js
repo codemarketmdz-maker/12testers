@@ -7,12 +7,16 @@ async function buscarVersion(){
  try{const r=await fetch(`https://api.github.com/repos/${repo()}/releases/latest`);if(!r.ok)return;
   const d=await r.json(),n=+(/^v(\d+)/.exec(d.tag_name)||[])[1],apk=(d.assets||[]).find(a=>a.name.endsWith('.apk'));
   if(!apk||!(n>Android.version()))return;
-  nueva=document.createElement('div');nueva.className='c nueva';nueva.innerHTML='<b>Hay una versión nueva de la app</b><br>';
-  const b=document.createElement('button');b.textContent='Descargar';b.onclick=()=>Android.abrirEnlace(apk.browser_download_url);
+  nueva=document.createElement('div');nueva.className='c nueva';nueva.innerHTML='<b>🎉 ¡Hay una versión nueva!</b><br>Tocá el botón, descargala e instalala encima. No perdés tus datos.<br>';
+  const b=document.createElement('button');b.textContent='⬇ Actualizar ahora';b.onclick=()=>Android.abrirEnlace(apk.browser_download_url);
   nueva.append(b);M.before(nueva);
+  Android.notificar?.('version-'+n,'Hay una versión nueva de 12Testers','Abrí la app y tocá Actualizar ahora.');
  }catch(e){}
 }
 buscarVersion();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
+setInterval(buscarVersion,18e5);
+const GUIA='<h3>¿Cómo funciona?</h3><div class="paso"><i>1</i><div><b>Elegí una app</b> en Explorar y anotate.</div></div><div class="paso"><i>2</i><div><b>Usala cada día durante 14 días</b> y contale al desarrollador qué mejorarías.</div></div><div class="paso"><i>3</i><div><b>Publicá la tuya</b> y recibí testers.</div></div><p class="g">No se piden ni se dan estrellas o reseñas en Play Store.</p>';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nativo=window.Android;
 if(!CONFIG.apiKey){M.innerHTML='<div class="c"><h3>Falta configurar Firebase</h3>Agregá el archivo <b>firebase.txt</b> al repositorio y volvé a compilar. Los pasos están en LEEME.txt.</div>';return}
@@ -43,7 +47,8 @@ const lista=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 
 function ingreso(){
  N.hidden=true;M.innerHTML='';
- const d=tarjeta('<h3>Probá apps y conseguí testers para la tuya</h3><p class="g">Usá el <b>mismo Gmail</b> que tenés en Play Store.</p><input id="nom" placeholder="Tu nombre (solo para crear cuenta)"><input id="co" type="email" placeholder="Gmail"><input id="cl" type="password" placeholder="Contraseña"><label class="f"><input id="ac" type="checkbox" style="width:auto"> Soy mayor de 18 y acepto los <a href="terminos.html">Términos de uso</a> y la <a href="privacidad.html">Privacidad</a> (solo para crear cuenta)</label>');
+ tarjeta(GUIA);
+ const d=tarjeta('<h3>Entrá o creá tu cuenta</h3><p class="g">Usá el <b>mismo Gmail</b> que tenés en Play Store.</p><input id="nom" placeholder="Tu nombre (solo para crear cuenta)"><input id="co" type="email" placeholder="Gmail"><input id="cl" type="password" placeholder="Contraseña"><label class="f"><input id="ac" type="checkbox" style="width:auto"> Soy mayor de 18 y acepto los <a href="terminos.html">Términos de uso</a> y la <a href="privacidad.html">Privacidad</a> (solo para crear cuenta)</label>');
  d.append(boton('Entrar',()=>auth.signInWithEmailAndPassword($('co').value.trim(),$('cl').value)),
   boton('Crear cuenta',async()=>{const n=$('nom').value.trim();if(!n)return alert('Escribí tu nombre.');
    if(!$('ac').checked)return alert('Para crear la cuenta tenés que aceptar los Términos de uso.');
@@ -99,6 +104,7 @@ async function explorar(vale){
  const [apps,ins]=await Promise.all([db.collection('apps').where('estado','in',['revision','abierta','produccion']).limit(100).get(),misPruebas()]);
  const filas=await Promise.all(lista(apps).map(async a=>({...a,anotados:(await db.collection('apps/'+a.id+'/cupos').get()).size})));
  if(!vale())return;M.innerHTML='<input id="bus" type="search" placeholder="🔍 Buscar una app"><h2>Apps que buscan testers</h2>';
+ if(!ins.length){const g=document.createElement('div');g.className='c';g.innerHTML=GUIA;M.prepend(g)}
  const plano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const tarjetas=[];
  const libres=filas.filter(a=>a.estado!=='produccion'&&a.dueno!==yo.uid&&!bloqueados().includes(a.dueno)&&!ins.some(i=>i.appId===a.id)&&a.anotados<a.cupo).sort((a,b)=>b.anotados/b.cupo-a.anotados/a.cupo);
@@ -158,8 +164,8 @@ async function misDeHoy(vale){
   }
   if(a.estado==='abierta'&&!nativo&&!i.hoy)d.append(boton('✔ Ya la usé 1 minuto hoy',async()=>{await db.doc(`inscripciones/${i.id}/dias/${hoy()}`).set({v:'declarado'});cache={};pintar()}));
   d.append(boton('💬 Chatear con el desarrollador',()=>abrirChat(i.id,a.nombre,a.dueno,i.appId,a.nombre,false),'s'),
-   boton('Dejar de probar',async()=>{if(!confirm('Vas a perder los días de esta app. '+ADVERTENCIA+' ¿Seguro?'))return;
-    try{await avisar(i.id,i.dueno,a.nombre,'Dejé de probar tu app.');await avisar(i.id,yo.uid,a.nombre,'⚠ Dejaste de probar. '+ADVERTENCIA)}catch(e){}
+   boton('Dejar de probar',async()=>{if(!confirm('Se borran los días de esta app. ¿Dejar de probar?'))return;
+    try{await avisar(i.id,i.dueno,a.nombre,'Dejé de probar tu app.')}catch(e){}
     await borrar(i.id,i.appId,yo.uid);pintar()},'s'));
   moderar(d,{id:i.appId,dueno:i.dueno});
  }
@@ -283,7 +289,6 @@ async function recordar(a){
  if(Date.now()-(+localStorage.getItem(k)||0)<12*36e5)return alert('Ya mandaste un recordatorio hace poco. Probá más tarde.');
  const n=await aTodos(a,`📣 ¡Recuerden abrir la app ${a.nombre} aunque sea por 1 minuto!!!`);
  if(n)localStorage.setItem(k,Date.now());alert(n?`Recordatorio enviado a ${n} tester(s).`:'Todavía no tenés testers en esta app.')}
-const ADVERTENCIA='Cumplí con las pruebas: si dejás de probar o no cumplís, tu cuenta de desarrollador puede quedar bloqueada por 24 horas.';
 async function borrarMensajes(id){for(const x of (await mensajes(id).get()).docs)await x.ref.delete()}
 async function borrar(id,appId,uid){await borrarMensajes(id);await db.doc(`apps/${appId}/cupos/${uid}`).delete();await db.doc('inscripciones/'+id).delete()}
 let chatAbierto=null, soltar=null;
@@ -319,8 +324,7 @@ function conversacion(vale){
  M.append(t,boton('Enviar',async()=>{const v=t.value.trim();if(!v)return;await enviar(c.id,c.otro,c.app,v);t.value=''}),
   boton('Denunciar',()=>denunciar(c.appId,c.otro,'este chat'+(ultimoDelOtro?' (último mensaje: '+ultimoDelOtro.slice(0,150)+')':'')),'s'),
   boton('Bloquear',async()=>{if(!confirm('No van a poder escribirse más. ¿Bloquear?'))return;await bloquear(c.otro);if(c.mio)await borrar(c.id,c.appId,c.otro);chatAbierto=null;pintar()},'s'));
- if(c.mio)M.append(document.createElement('br'),boton('📣 Recordar a todos que la abran',()=>recordar({id:c.appId,nombre:c.app}),'s'),
-  boton('⚠ Advertir por no cumplir',async()=>{if(confirm('¿Mandarle la advertencia?'))await enviar(c.id,c.otro,c.app,'⚠ '+ADVERTENCIA)},'s'));
+ if(c.mio)M.append(document.createElement('br'),boton('📣 Recordar a todos que la abran',()=>recordar({id:c.appId,nombre:c.app}),'s'));
  // Lo que ya estoy leyendo deja de figurar como sin leer.
  delete sinLeer[c.id];globos();
  db.collection('avisos').where('para','==',yo.uid).get().then(s=>s.docs.forEach(x=>{if(x.data().ins===c.id)x.ref.delete()})).catch(()=>{});

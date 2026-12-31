@@ -1,6 +1,6 @@
 (()=>{
 const $=i=>document.getElementById(i), web=!window.Android, m=$('m');
-$('comp').onclick=async()=>{
+if($('comp'))$('comp').onclick=async()=>{
  const repo=window.Android?.repo?.(), url=web?location.origin+location.pathname:!repo?'https://play.google.com/store/apps/details?id=com.codemarket.testers':'https://github.com/'+repo+'/releases/latest';
  const texto='12Testers: conseguí testers para tu app. '+url;
  try{if(window.Android?.compartir)Android.compartir(texto);else if(navigator.share)await navigator.share({text:texto});else{await navigator.clipboard.writeText(texto);alert('Enlace copiado')}}catch(e){}

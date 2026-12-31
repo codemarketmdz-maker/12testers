@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
         }
       });
     setContentView(marco);
+    Anuncios.poner(this, marco);
     if (Build.VERSION.SDK_INT >= 35)
       getWindow().getInsetsController().setSystemBarsAppearance(0,
           WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
