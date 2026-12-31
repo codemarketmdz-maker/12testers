@@ -7,7 +7,7 @@ Probá apps de otros desarrolladores y encontrá testers para la tuya.
 Descripción completa:
 CodeMarket 12Testers reúne a desarrolladores que necesitan probar sus apps en la prueba cerrada de Google Play.
 • Publicá tu app: contá para qué sirve y qué querés que prueben.
-• Anotate para probar apps de otros y sumá créditos por cada día.
+• Anotate para probar apps de otros y sumá los días de prueba.
 • Seguí cuántos testers tenés y quién la usó.
 • Recibí comentarios para mejorar.
 • Denunciá contenido y bloqueá usuarios.
@@ -28,6 +28,8 @@ Recopila datos: Sí. Cifrados en tránsito: Sí. Se puede pedir el borrado: Sí.
 - Nombre, correo e ID de usuario: funciones de la app y gestión de la cuenta.
 - Fotos (la imagen del ícono que sube el desarrollador): funciones de la app, opcional.
 - Interacciones con la app (días de prueba): funciones de la app.
+- Mensajes del chat (otros mensajes en la app): funciones de la app.
+- Apps instaladas (solo las que se están probando): funciones de la app, opcional.
 - Otro contenido generado por usuarios (descripciones, comentarios, denuncias): funciones de la app.
 Vende datos o publicidad: No.
 

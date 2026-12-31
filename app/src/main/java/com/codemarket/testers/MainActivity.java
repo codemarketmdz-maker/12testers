@@ -13,15 +13,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
-import android.widget.Button;
-import android.widget.LinearLayout;
 import android.app.NotificationManager;
-import android.content.DialogInterface;
-import android.hardware.biometrics.BiometricManager;
-import android.hardware.biometrics.BiometricPrompt;
-import android.hardware.fingerprint.FingerprintManager;
-import android.os.CancellationSignal;
-import android.view.Gravity;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -41,9 +33,6 @@ public class MainActivity extends Activity {
   private WebView w;
   private ValueCallback<Uri[]> archivo;
   private FrameLayout marco;
-  private View candado;
-  private long salida;
-  private boolean pidiendo;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -71,7 +60,7 @@ public class MainActivity extends Activity {
         String u = r.getUrl().toString();
         if (!u.startsWith(BASE)) return null;
         String p = r.getUrl().getPath().substring(1);
-        String tipo = p.endsWith(".js") ? "application/javascript" : "text/html";
+        String tipo = p.endsWith(".js") ? "application/javascript" : p.endsWith(".png") ? "image/png" : "text/html";
         try { return new WebResourceResponse(tipo, "utf-8", getAssets().open(p)); }
         catch (Exception e) { return new WebResourceResponse("text/plain", "utf-8", null); }
       }
@@ -99,7 +88,6 @@ public class MainActivity extends Activity {
       getWindow().getInsetsController().setSystemBarsAppearance(0,
           WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
     w.loadUrl(BASE + "index.html");
-    if (conHuella()) trabar();
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
       requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
@@ -121,7 +109,6 @@ public class MainActivity extends Activity {
 
   /** El botón atrás vuelve dentro de la app; recién desde el inicio se sale. */
   @Override public void onBackPressed() {
-    if (candado != null) { moveTaskToBack(true); return; }
     w.evaluateJavascript("!!(window.atras && atras())", new ValueCallback<String>() {
       @Override public void onReceiveValue(String resuelto) {
         if ("true".equals(resuelto)) return;
@@ -132,73 +119,14 @@ public class MainActivity extends Activity {
 
   @Override protected void onStop() {
     super.onStop();
-    if (candado == null) salida = System.currentTimeMillis();
     // Una revisión al minuto de salir, además de las periódicas.
     ((JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE)).schedule(
         new JobInfo.Builder(2, new ComponentName(this, Revisor.class))
             .setMinimumLatency(60000).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
   }
 
-  private boolean huellaPosible() {
-    if (Build.VERSION.SDK_INT < 28) return false;
-    if (Build.VERSION.SDK_INT >= 29) {
-      BiometricManager m = getSystemService(BiometricManager.class);
-      return m != null && m.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
-    }
-    FingerprintManager f = getSystemService(FingerprintManager.class);
-    return f != null && f.isHardwareDetected() && f.hasEnrolledFingerprints();
-  }
-
-  private boolean conHuella() { return getSharedPreferences("t", 0).getBoolean("huella", false) && huellaPosible(); }
-
-  private void trabar() {
-    if (candado == null) {
-      LinearLayout l = new LinearLayout(this);
-      l.setOrientation(LinearLayout.VERTICAL);
-      l.setGravity(Gravity.CENTER);
-      l.setBackgroundColor(0xFF0B1F4D);
-      l.setClickable(true);
-      Button huella = new Button(this);
-      huella.setText("Desbloquear con huella");
-      huella.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pedirHuella(); } });
-      Button clave = new Button(this);
-      clave.setText("Entrar con contraseña");
-      clave.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-        getSharedPreferences("t", 0).edit().putBoolean("huella", false).apply();
-        w.evaluateJavascript("window.salirSesion && salirSesion()", null);
-        destrabar();
-      }});
-      l.addView(huella);
-      l.addView(clave);
-      candado = l;
-      marco.addView(candado);
-    }
-    pedirHuella();
-  }
-
-  private void destrabar() {
-    if (candado != null) marco.removeView(candado);
-    candado = null;
-    salida = System.currentTimeMillis();
-  }
-
-  private void pedirHuella() {
-    if (pidiendo || Build.VERSION.SDK_INT < 28) return;
-    pidiendo = true;
-    BiometricPrompt.Builder b = new BiometricPrompt.Builder(this).setTitle("12Testers");
-    if (Build.VERSION.SDK_INT >= 29) b.setDeviceCredentialAllowed(true);
-    else b.setNegativeButton("Cancelar", getMainExecutor(), new DialogInterface.OnClickListener() {
-      public void onClick(DialogInterface d, int c) { pidiendo = false; }
-    });
-    b.build().authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
-      @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { pidiendo = false; destrabar(); }
-      @Override public void onAuthenticationError(int codigo, CharSequence m) { pidiendo = false; }
-    });
-  }
-
   @Override protected void onResume() {
     super.onResume();
-    if (candado == null && salida > 0 && conHuella() && System.currentTimeMillis() - salida > 60000) trabar();
     if (w != null) w.evaluateJavascript("window.alVolver && alVolver()", null);
   }
 
@@ -239,9 +167,6 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void ajustesNotificaciones() {
       try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { }
     }
-    @JavascriptInterface public boolean huellaDisponible() { return huellaPosible(); }
-    @JavascriptInterface public boolean huellaActiva() { return conHuella(); }
-    @JavascriptInterface public void huella(boolean si) { getSharedPreferences("t", 0).edit().putBoolean("huella", si).apply(); }
     @JavascriptInterface public void abrirEnlace(final String url) {
       if (url.startsWith("https://") || url.startsWith("market://")) runOnUiThread(new Runnable() { public void run() { ver(url); } });
     }

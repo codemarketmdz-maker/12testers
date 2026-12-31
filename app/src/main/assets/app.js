@@ -94,7 +94,6 @@ async function borrarApp(a){
  if(!confirm('¿Quitar "'+a.nombre+'" de 12Testers? No se puede deshacer. Play Store no cambia.'))return;
  for(const x of (await db.collection(`apps/${a.id}/cupos`).get()).docs)await x.ref.delete();
  await db.doc('apps/'+a.id).delete();cache={};pintar()}
-const creditos=ins=>ins.reduce((s,i)=>s+Math.min(i.dias,DIAS),0);
 
 async function explorar(vale){
  const [apps,ins]=await Promise.all([db.collection('apps').where('estado','in',['revision','abierta','produccion']).limit(100).get(),misPruebas()]);
@@ -202,8 +201,6 @@ async function mias(vale){
    boton(a.grupo?'Copiar correo de mi grupo':'Copiar correo del grupo CodeMarket',()=>copiarCorreo(a.grupo),'s'));
   if(a.estado!=='cerrada'&&a.estado!=='produccion')ed.append(boton('Cerrar prueba',async()=>{if(confirm('¿Cerrar la prueba?')){await db.doc('apps/'+a.id).update({estado:'cerrada'});pintar()}},'r'));
  }
- const cr=creditos(ins), necesita=apps.length*DIAS;
- if(cr<necesita&&yo.email!==ADMIN){tarjeta(`Para publicar otra app necesitás <b>${necesita}</b> créditos. Tenés <b>${cr}</b>. Ganás 1 por cada día que probás una app.`);return}
  const f=tarjeta('<h3>Publicar una app</h3><p class="g">Antes, agregá el grupo elegido en Play Console → Prueba cerrada → Verificadores.</p><input id="an" placeholder="Nombre" maxlength="50"><input id="ap" placeholder="Paquete (ej: com.empresa.app)"><textarea id="ad" rows="4" placeholder="¿Para qué sirve tu app? Contá qué hace y para quién es" maxlength="600"></textarea><textarea id="at" placeholder="Qué querés que prueben (opcional)" maxlength="300"></textarea><p><b>¿Con qué grupo van a probar tu app?</b></p><select id="ae"><option value="general">Grupo CodeMarket (recomendado)</option><option value="propio">Mi propio grupo</option></select><p class="g" id="ax"></p><input id="ag" hidden placeholder="Enlace de tu grupo: https://groups.google.com/g/…"><select id="aq"><option value="14">14 testers</option><option value="18" selected>18 testers (recomendado)</option><option value="20">20 testers</option></select>');
  let nuevoIcono='';
  const vista=document.createElement('img');vista.className='ic';vista.alt='';vista.hidden=true;
@@ -227,10 +224,9 @@ async function miPerfil(vale){
  const probando=ins.filter(i=>i.app&&(i.app.estado==='revision'||i.app.estado==='abierta')).length;
  const dos=document.createElement('div');dos.className='dos';dos.innerHTML=`<div class="c"><b>${mias}</b>Mis apps publicadas</div><div class="c"><b>${probando}</b>Apps que estoy probando</div>`;
  [['mias',0],['hoy',1]].forEach(([k,n])=>dos.children[n].onclick=()=>{tab=k;pintar()});M.append(dos);
- const d=tarjeta(`<h3>${esc(perfil.nombre)}</h3><div class="g">${esc(yo.email)}</div><p>Créditos: <b>${creditos(ins)}</b><br>Pruebas completas: <b>${completas}</b> de ${ins.length}</p><p class="g">Los desarrolladores ven tu nombre, los días que usaste su app y lo que les escribas por chat.</p>`);
+ const d=tarjeta(`<h3>${esc(perfil.nombre)}</h3><div class="g">${esc(yo.email)}</div><p>Pruebas completas: <b>${completas}</b> de ${ins.length}</p><p class="g">Los desarrolladores ven tu nombre, los días que usaste su app y lo que les escribas por chat.</p>`);
  tarjeta('<h3>Desarrollador</h3><b>CodeMarket Sistemas</b><br>Instagram: @codemarket.mdz<br>WhatsApp: +54 9 261 511-7220');
  d.append(boton('Cambiar contraseña',()=>recuperar(yo.email),'s'));
- if(nativo?.huellaDisponible?.()){const on=nativo.huellaActiva();d.append(boton(on?'Quitar huella':'🔒 Abrir con huella',()=>{nativo.huella(!on);pintar()},'s'))}
  d.append(boton('Términos de uso',()=>{location.href='terminos.html'},'s'));
  if(bloqueados().length)d.append(boton(`Desbloquear (${bloqueados().length})`,async()=>{await db.doc('users/'+yo.uid).update({bloqueados:[]});perfil.bloqueados=[];pintar()},'s'));
  if(yo.email===ADMIN){
