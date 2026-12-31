@@ -3,8 +3,8 @@ on:
   push: {branches: [main]}
   workflow_dispatch:
 permissions:
-  contents: read
-# Repositorio público donde solo se publica el APK
+  contents: write
+# Repositorio público donde se publica el APK (este mismo)
 env:
   DESCARGAS: codemarketmdz-maker/12testers
 jobs:
@@ -50,9 +50,8 @@ jobs:
           path: salida/
       - name: Publicar la versión (la app avisa a los usuarios)
         env:
-          GH_TOKEN: ${{ secrets.DESCARGAS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           FIRMADA: ${{ secrets.KEYSTORE_BASE64 != '' }}
         run: |
           if [ "$FIRMADA" != "true" ]; then echo "::error::NO SE PUBLICÓ: faltan los secrets KEYSTORE_*"; exit 1; fi
-          if [ -z "$GH_TOKEN" ]; then echo "::error::NO SE PUBLICÓ: falta el secret DESCARGAS_TOKEN"; exit 1; fi
           gh release create "v$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" salida/12Testers.apk --repo "$DESCARGAS" --title "12Testers $GITHUB_RUN_NUMBER" --notes "Versión $GITHUB_RUN_NUMBER" --latest
