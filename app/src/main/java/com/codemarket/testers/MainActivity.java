@@ -73,7 +73,10 @@ public class MainActivity extends Activity {
     w.addJavascriptInterface(new Puente(), "Android");
     // Android 15 en adelante dibuja la app debajo de las barras: se deja el margen a mano.
     marco = new FrameLayout(this);
-    marco.setBackgroundColor(0xFF0B1F4D);
+    boolean oscuro = Build.VERSION.SDK_INT >= 29 && (getResources().getConfiguration().uiMode & 48) == 32;
+    int fondo = oscuro ? 0xFF000000 : 0xFFFFFFFF;
+    marco.setBackgroundColor(fondo);
+    w.setBackgroundColor(fondo);
     marco.addView(w);
     if (Build.VERSION.SDK_INT >= 35)
       marco.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -85,9 +88,14 @@ public class MainActivity extends Activity {
       });
     setContentView(marco);
     Anuncios.poner(this, marco);
-    if (Build.VERSION.SDK_INT >= 35)
-      getWindow().getInsetsController().setSystemBarsAppearance(0,
-          WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+    // Barras del sistema del mismo color que la app, con íconos que contrasten.
+    if (Build.VERSION.SDK_INT >= 26) {
+      getWindow().setStatusBarColor(fondo);
+      getWindow().setNavigationBarColor(fondo);
+      int claras = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+      View barra = getWindow().getDecorView();
+      barra.setSystemUiVisibility(oscuro ? barra.getSystemUiVisibility() & ~claras : barra.getSystemUiVisibility() | claras);
+    }
     w.loadUrl(BASE + "index.html");
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
       requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);

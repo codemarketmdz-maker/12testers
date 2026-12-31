@@ -15,6 +15,15 @@ final class Anuncios {
   private static final String PRUEBA = "ca-app-pub-3940256099942544/6300978111";
 
   static void poner(final Activity a, FrameLayout marco) {
+    // Si Play tiene una versión nueva, muestra su pantalla de actualización.
+    final com.google.android.play.core.appupdate.AppUpdateManager m =
+        com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(a);
+    m.getAppUpdateInfo().addOnSuccessListener(i -> {
+      if (i.updateAvailability() == 2 && i.isUpdateTypeAllowed(1))
+        try {
+          m.startUpdateFlowForResult(i, a, com.google.android.play.core.appupdate.AppUpdateOptions.newBuilder(1).build(), 9);
+        } catch (Exception e) { }
+    });
     View web = marco.getChildAt(0);
     marco.removeView(web);
     final LinearLayout columna = new LinearLayout(a);
@@ -40,7 +49,7 @@ final class Anuncios {
       if (c.getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
         TextView t = new TextView(a);
         t.setText("Privacidad de anuncios");
-        t.setTextColor(0xFFFFFFFF);
+        t.setTextColor(0xFF8A8F99);
         t.setPadding(24, 8, 24, 8);
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
           UserMessagingPlatform.showPrivacyOptionsForm(a, e -> { });

@@ -132,7 +132,7 @@ async function explorar(vale){
   const d=tarjeta(`${cabeza(a,`<span class="ok">${a.dueno===yo.uid?'Tu app · ':''}Publicada</span>`)}${detalle(a)}`);
   tarjetas.push([d,plano(a.nombre+' '+a.descripcion)]);
   d.append(boton('Ver en Play Store',()=>enlace('market://details?id='+a.paquete),'s'));
-  if(a.dueno!==yo.uid)moderar(d,a);else d.append(boton('🗑 Quitar de la lista',()=>borrarApp(a),'r'));
+  if(a.dueno!==yo.uid){moderar(d,a);if(yo.email===ADMIN)d.append(boton('Borrar app (admin)',async()=>{if(!confirm('¿Borrar "'+a.nombre+'" de 12Testers?'))return;await db.doc('apps/'+a.id).delete();cache={};pintar()},'r'))}else d.append(boton('Borrar app',()=>borrarApp(a),'r'));
  }
 }
 
@@ -164,9 +164,9 @@ async function misDeHoy(vale){
   }
   if(a.estado==='abierta'&&!nativo&&!i.hoy)d.append(boton('✔ Ya la usé 1 minuto hoy',async()=>{await db.doc(`inscripciones/${i.id}/dias/${hoy()}`).set({v:'declarado'});cache={};pintar()}));
   d.append(boton('💬 Chatear con el desarrollador',()=>abrirChat(i.id,a.nombre,a.dueno,i.appId,a.nombre,false),'s'),
-   boton('Dejar de probar',async()=>{if(!confirm('Se borran los días de esta app. ¿Dejar de probar?'))return;
+   boton(a.estado==='produccion'||a.estado==='cerrada'?'Quitar de mis pruebas':'Dejar de probar',async()=>{if(!confirm('Se borran tus días y el chat de esta app. ¿Quitarla?'))return;
     try{await avisar(i.id,i.dueno,a.nombre,'Dejé de probar tu app.')}catch(e){}
-    await borrar(i.id,i.appId,yo.uid);pintar()},'s'));
+    await borrar(i.id,i.appId,yo.uid);cache={};pintar()},'s'));
   moderar(d,{id:i.appId,dueno:i.dueno});
  }
 }
@@ -189,7 +189,8 @@ async function mias(vale){
   d.append(document.createElement('br'));
   if(a.estado==='abierta'||a.estado==='revision')d.append(boton('🚀 Ya está en producción: avisar',async()=>{if(!confirm('¿Ya está publicada en Play Store? Se avisa a tus testers y deja de buscar más.'))return;await db.doc('apps/'+a.id).update({estado:'produccion'});await aTodos(a,textoProduccion(a));pintar()}));
   if(a.estado==='produccion')d.append(boton('📣 Avisar a los testers que está en producción',async()=>{const n=await aTodos(a,textoProduccion(a));alert(n?`Aviso enviado a ${n} tester(s).`:'No tenés testers en esta app.')}));
-  if(a.estado==='produccion'||a.estado==='cerrada')d.append(boton('🗑 Quitar de la lista',()=>borrarApp(a),'r'));
+  if(a.testers.length&&a.testers.every(t=>t.dias>=DIAS))d.insertAdjacentHTML('beforeend','<p class="ok">✔ Todos tus testers completaron los 14 días</p>');
+  d.append(boton('Borrar app',()=>borrarApp(a),'r'));
   const ed=document.createElement('div');ed.hidden=!(a.estado!=='produccion'&&a.estado!=='cerrada'&&!a.link);
   const ver=boton('✏️ Editar datos',()=>{ed.hidden=!ed.hidden},'s');d.append(ver,ed);
   ed.append(selectorIcono(async v=>{await db.doc('apps/'+a.id).update({icono:v});pintar()}));
@@ -231,7 +232,7 @@ async function miPerfil(vale){
  const dos=document.createElement('div');dos.className='dos';dos.innerHTML=`<div class="c"><b>${mias}</b>Mis apps publicadas</div><div class="c"><b>${probando}</b>Apps que estoy probando</div>`;
  [['mias',0],['hoy',1]].forEach(([k,n])=>dos.children[n].onclick=()=>{tab=k;pintar()});M.append(dos);
  const d=tarjeta(`<h3>${esc(perfil.nombre)}</h3><div class="g">${esc(yo.email)}</div><p>Pruebas completas: <b>${completas}</b> de ${ins.length}</p><p class="g">Los desarrolladores ven tu nombre, los días que usaste su app y lo que les escribas por chat.</p>`);
- tarjeta('<h3>Desarrollador</h3><b>CodeMarket Sistemas</b><br>Instagram: @codemarket.mdz<br>WhatsApp: +54 9 261 511-7220');
+ tarjeta('<p class="g">Versión '+(nativo?.version?.()||'web')+'</p><h3>Desarrollador</h3><b>CodeMarket Sistemas</b><br>Instagram: @codemarket.mdz<br>WhatsApp: +54 9 261 511-7220');
  d.append(boton('Cambiar contraseña',()=>recuperar(yo.email),'s'));
  d.append(boton('Términos de uso',()=>{location.href='terminos.html'},'s'));
  if(bloqueados().length)d.append(boton(`Desbloquear (${bloqueados().length})`,async()=>{await db.doc('users/'+yo.uid).update({bloqueados:[]});perfil.bloqueados=[];pintar()},'s'));
@@ -343,7 +344,7 @@ async function pintar(){
  nativo?.sesion?.(CONFIG.projectId,CONFIG.apiKey,yo.uid,yo.refreshToken||'');
  if(!perfil.acepto)return terminos();
  const t=++turno;if(soltar){soltar();soltar=null}N.hidden=false;N.innerHTML='';
- for(const[k,[n]]of Object.entries(VISTAS)){const b=document.createElement('button');b.textContent=n;if(k===tab)b.className='on';b.onclick=()=>{tab=k;chatAbierto=null;pintar()};
+ for(const[k,[n]]of Object.entries(VISTAS)){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;if(k===tab)b.className='on';b.onclick=()=>{tab=k;chatAbierto=null;pintar()};
   if(k==='chat')b.insertAdjacentHTML('beforeend',' <i class="globo" data-globo="" hidden></i>');N.append(b)}
  globos();
  const clave=tab==='chat'&&chatAbierto?null:tab;
