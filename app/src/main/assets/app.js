@@ -268,6 +268,8 @@ async function enviar(ins,para,app,texto){await mensajes(ins).add({de:yo.uid,tex
 const textoProduccion=a=>`🚀 ${a.nombre} ya está en producción en Play Store. ¡Gracias por probarla!`;
 // Avisos pendientes: cuentan como "sin leer" hasta que se abre ese chat.
 let sinLeer={}, oir=null;
+const vistosAv=()=>JSON.parse(localStorage.getItem('avisos_vistos')||'[]');
+function descartar(x){localStorage.setItem('avisos_vistos',JSON.stringify([...new Set([...vistosAv(),x.id])].slice(-500)));x.ref.delete().catch(()=>{})}
 const leido=id=>+localStorage.getItem('leido_'+id)||0;
 const marcarLeido=(id,t)=>localStorage.setItem('leido_'+id,Math.max(leido(id),t||0));
 function globos(){
@@ -279,7 +281,7 @@ function escuchar(){
  oir=db.collection('avisos').where('para','==',yo.uid).onSnapshot(s=>{
   const n={};
   for(const x of s.docs){const m=x.data();
-   if((chatAbierto&&tab==='chat'&&m.ins===chatAbierto.id)||m.creado<=leido(m.ins)){x.ref.delete().catch(()=>{});continue}
+   if((chatAbierto&&tab==='chat'&&m.ins===chatAbierto.id)||vistosAv().includes(x.id)){descartar(x);continue}
    nativo?.notificar?.(x.id,m.quien+' · '+m.app,m.texto);if(!nativo)window.avisoWeb?.(x.id,m.quien+' · '+m.app,m.texto);
    if(m.de===yo.uid)x.ref.delete().catch(()=>{});else n[m.ins]=(n[m.ins]||0)+1}
   sinLeer=n;globos();
@@ -309,6 +311,7 @@ async function chat(vale){
  await Promise.all(charlas.map(async c=>{c.ultimo=lista(await mensajes(c.id).orderBy('creado','desc').limit(1).get())[0]}));
  const propias=lista(await db.collection('apps').where('dueno','==',yo.uid).get()).filter(a=>a.estado==='abierta');
  if(!vale())return;M.innerHTML='<h2>Chat</h2>';
+ db.collection('avisos').where('para','==',yo.uid).get().then(s=>{s.docs.forEach(x=>{const k=x.data().ins;if(!charlas.some(c=>c.id===k)){descartar(x);delete sinLeer[k]}});globos()}).catch(()=>{});
  if(nativo?.ajustesBateria){const on=nativo.notificacionesActivas();
   const d=tarjeta(`${on?'':'<p class="al">Las notificaciones de 12Testers están apagadas.</p>'}<p class="g">Para que los avisos lleguen con la app cerrada, permití que funcione en segundo plano. En Huawei/Honor: Batería → Inicio de aplicaciones → 12Testers → Gestionar manualmente, con las 3 opciones activadas.</p>`);
   if(!on)d.append(boton('Activar notificaciones',()=>nativo.ajustesNotificaciones()));
@@ -323,7 +326,7 @@ async function chat(vale){
 }
 function conversacion(vale){
  const c=chatAbierto;M.innerHTML='';let ultimoDelOtro='';
- M.append(boton('← Volver',()=>{chatAbierto=null;pintar()},'s'));
+ if(!nativo)M.append(boton('← Volver',()=>{chatAbierto=null;pintar()},'s'));
  const h=document.createElement('h2');h.textContent=c.titulo;M.append(h);
  const caja=document.createElement('div');M.append(caja);
  const t=document.createElement('textarea');t.placeholder='Escribí un mensaje';t.maxLength=1000;
@@ -333,10 +336,10 @@ function conversacion(vale){
  if(c.mio)M.append(document.createElement('br'),boton('📣 Recordar a todos que la abran',()=>recordar({id:c.appId,nombre:c.app}),'s'));
  // Lo que ya estoy leyendo deja de figurar como sin leer.
  delete sinLeer[c.id];globos();nativo?.limpiarAvisos?.();
- db.collection('avisos').where('para','==',yo.uid).get().then(s=>s.docs.forEach(x=>{if(x.data().ins===c.id)x.ref.delete()})).catch(()=>{});
+ db.collection('avisos').where('para','==',yo.uid).get().then(s=>s.docs.forEach(x=>{if(x.data().ins===c.id)descartar(x)})).catch(()=>{});
  soltar=mensajes(c.id).orderBy('creado').onSnapshot(s=>{
   if(!vale())return;caja.innerHTML=s.docs.length?'':'<p class="g">Todavía no hay mensajes. Contá qué probaste o qué falló.</p>';
-  for(const x of s.docs){const m=x.data();marcarLeido(c.id,m.creado);const p=document.createElement('div');p.className='msg'+(m.de===yo.uid?' yo':'');p.textContent=m.texto;caja.append(p);if(m.de!==yo.uid)ultimoDelOtro=m.texto}
+  for(const x of s.docs){const m=x.data();marcarLeido(c.id,m.creado);const p=document.createElement('div');p.className='msg'+(m.de===yo.uid?' yo':'');p.textContent=m.texto;p.dataset.n=m.de===yo.uid?'Vos':c.mio?c.titulo:'Desarrollador';caja.append(p);if(m.de!==yo.uid)ultimoDelOtro=m.texto}
   window.scrollTo(0,document.body.scrollHeight);
  },e=>{caja.textContent='No se pudo cargar el chat.'});
 }
