@@ -6,7 +6,7 @@ permissions:
   contents: read
 # Repositorio público donde solo se publica el APK
 env:
-  DESCARGAS: codemarketmdz-maker/12testers-app
+  DESCARGAS: codemarketmdz-maker/12testers
 jobs:
   apk:
     runs-on: ubuntu-latest
