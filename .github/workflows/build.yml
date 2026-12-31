@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Descomprimir
-        run: unzip -o testers.zip -d src
+      - name: Preparar el proyecto
+        run: mkdir src && cp -r app settings.gradle gradle.properties src/
       - name: Cargar datos de Firebase
         run: |
           if [ ! -f firebase.txt ]; then echo "::warning::Falta firebase.txt: la app va a pedir configuración"; exit 0; fi
