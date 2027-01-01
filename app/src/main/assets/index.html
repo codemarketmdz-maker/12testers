@@ -34,10 +34,10 @@ nav button[data-k=perfil]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 </style></head><body>
 <div id="inicio"><img alt="" src="icon-192.png"><b>12Testers</b><span>By CodeMarket</span></div>
 <div id="pub" hidden></div>
-<header><img alt="" src="icon-192.png"><div><b>12Testers</b><small>¡Encontrá tus testers AQUÍ!!!</small></div></header><main id="m">Cargando…</main>
+<header><img alt="" src="icon-192.png"><div><b>12Testers</b><small>¡Encontrá tus testers AQUÍ!!!</small></div><button id="lang" aria-label="Language" style="margin:0 0 0 auto;min-height:0;padding:6px 10px;font-size:13px;width:auto;flex:none">EN</button></header><main id="m">Cargando…</main>
 <nav id="n" hidden></nav>
 <script src="firebase-app-compat.js"></script><script src="firebase-auth-compat.js"></script><script src="firebase-firestore-compat.js"></script>
-<script src="config.js"></script><script src="app.js"></script><script src="pwa.js"></script>
+<script src="config.js"></script><script src="i18n.js"></script><script src="app.js"></script><script src="pwa.js"></script>
 <script>
 setTimeout(()=>{const i=document.getElementById('inicio');i.style.opacity=0;setTimeout(()=>i.remove(),400)},1800);
 const P=window.PUBLICIDAD;

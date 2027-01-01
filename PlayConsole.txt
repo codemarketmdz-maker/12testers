@@ -17,7 +17,7 @@ No uses en la ficha "seguros", "garantizado" ni ofrezcas dinero por reseñas.
 CONTENIDO DE LA APP
 Política de privacidad: (dirección de privacidad.html en tu página)
 Borrado de cuenta: (dirección de borrar-cuenta.html en tu página)
-Anuncios: No
+Anuncios: Sí (AdMob). ID de publicidad: Sí (publicidad, análisis, prevención de fraude).
 Público objetivo: 18 años o más
 Clasificación de contenido: indicar que los usuarios pueden publicar contenido y que hay denuncia y bloqueo.
 Acceso a la app: "Se requiere acceso". Creá una cuenta de prueba nueva en la app y cargá ahí su correo y contraseña
@@ -31,7 +31,8 @@ Recopila datos: Sí. Cifrados en tránsito: Sí. Se puede pedir el borrado: Sí.
 - Mensajes del chat (otros mensajes en la app): funciones de la app.
 - Apps instaladas (solo las que se están probando): funciones de la app, opcional.
 - Otro contenido generado por usuarios (descripciones, comentarios, denuncias): funciones de la app.
-Vende datos o publicidad: No.
+AdMob recopila y comparte: ubicación aproximada, interacciones con la app, diagnósticos e ID del dispositivo (publicidad, análisis, prevención de fraude).
+Vende datos: No.
 
 QUÉ ARCHIVO SUBIR
 El .aab (12Testers-play.aab), no el APK.

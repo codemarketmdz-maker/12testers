@@ -48,7 +48,7 @@ final class Anuncios {
       // Acceso para cambiar el consentimiento, solo donde la ley lo exige.
       if (c.getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
         TextView t = new TextView(a);
-        t.setText("Privacidad de anuncios");
+        t.setText("Privacidad de anuncios / Ad privacy");
         t.setTextColor(0xFF8A8F99);
         t.setPadding(24, 8, 24, 8);
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
